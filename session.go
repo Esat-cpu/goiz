@@ -1,6 +1,9 @@
 package main
 
-import "net/http"
+import (
+	"crypto/subtle"
+	"net/http"
+)
 
 type Session struct {
 	PlayerID string
@@ -44,4 +47,16 @@ func (a *App) GetPlayerFromRequest(r *http.Request) (Player, bool) {
 	}
 
 	return a.Room.GetPlayer(s.PlayerID)
+}
+
+func (a *App) IsAdmin(r *http.Request) bool {
+	cookie, err := r.Cookie("admin_session")
+	if err != nil {
+		return false
+	}
+
+	return subtle.ConstantTimeCompare(
+		[]byte(cookie.Value),
+		[]byte(a.adminSession),
+	) == 1
 }
