@@ -139,6 +139,14 @@ func (r *Room) Disconnect(playerID string, client *Client) {
 func (r *Room) Broadcast(msg []byte) {
 	r.mu.Lock()
 
+	if r.admin != nil {
+		select {
+		case r.admin.send <- msg:
+		default:
+			defer r.admin.cancel()
+		}
+	}
+
 	for _, client := range r.clients {
 		select {
 		case client.send <- msg:
@@ -151,6 +159,14 @@ func (r *Room) Broadcast(msg []byte) {
 }
 
 func (r *Room) broadcastLocked(msg []byte) {
+	if r.admin != nil {
+		select {
+		case r.admin.send <- msg:
+		default:
+			r.admin.cancel()
+		}
+	}
+
 	for _, client := range r.clients {
 		select {
 		case client.send <- msg:
@@ -175,15 +191,19 @@ func (r *Room) onlineLobbyPlayersLocked() []PlayerIdentity {
 	return li
 }
 
-func (r *Room) broadcastLobbyPlayersLocked() {
+func (r *Room) msgLobbyPlayersLocked() ([]byte, error) {
 	players := r.onlineLobbyPlayersLocked()
 
-	lpm := LobbyPlayersMessage{
+	l := LobbyPlayersMessage{
 		Type:    "lobby_players",
 		Players: players,
 	}
 
-	msg, err := json.Marshal(lpm)
+	return json.Marshal(l)
+}
+
+func (r *Room) broadcastLobbyPlayersLocked() {
+	msg, err := r.msgLobbyPlayersLocked()
 	if err != nil {
 		log.Println(err)
 		return
@@ -192,11 +212,27 @@ func (r *Room) broadcastLobbyPlayersLocked() {
 	r.broadcastLocked(msg)
 }
 
+func (r *Room) getLobbyPlayersForAdminLocked() {
+	msg, err := r.msgLobbyPlayersLocked()
+	if err != nil {
+		log.Println(err)
+		return
+	}
+
+	select {
+	case r.admin.send <- msg:
+	default:
+		r.admin.cancel()
+	}
+}
+
 func (r *Room) ConnectAdmin(client *Client) {
 	r.mu.Lock()
 
 	oldConn := r.admin
 	r.admin = client
+
+	r.getLobbyPlayersForAdminLocked()
 
 	r.mu.Unlock()
 
