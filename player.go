@@ -10,7 +10,7 @@ type Player struct {
 
 func NewPlayer(nickname string) *Player {
 	return &Player{
-		ID:       randHex(),
+		ID:       randHex(playerIDBytes),
 		Nickname: nickname,
 	}
 }

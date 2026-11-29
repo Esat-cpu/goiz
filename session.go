@@ -11,7 +11,7 @@ func (a *App) CreateSession(playerID string) string {
 		PlayerID: playerID,
 	}
 
-	id := randHex()
+	id := randHex(sessionIDBytes)
 
 	a.sessionMu.Lock()
 	defer a.sessionMu.Unlock()

@@ -8,16 +8,23 @@ import (
 )
 
 type App struct {
-	Room      *Room
+	Room *Room
+
 	Sessions  map[string]Session
 	sessionMu sync.Mutex
+
 	templates *template.Template
+
+	adminCode    string
+	adminSession string
 }
 
 func HTTPServer() {
 	app := &App{
-		Room:     NewRoom("1"),
-		Sessions: make(map[string]Session),
+		Room:         NewRoom("1"),
+		Sessions:     make(map[string]Session),
+		adminCode:    randHex(adminCodeBytes),
+		adminSession: randHex(sessionIDBytes),
 	}
 
 	tmpl, err := template.ParseFiles("web/player.html")
@@ -40,5 +47,6 @@ func HTTPServer() {
 	mux.HandleFunc("GET /ws", app.handleWebSocket)
 
 	log.Println("Server is listening on port 8080")
+	log.Printf("Admin login code: %s", app.adminCode)
 	log.Fatal(http.ListenAndServe(":8080", mux))
 }
