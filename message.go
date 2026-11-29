@@ -1,10 +1,15 @@
 package main
 
+type Signal struct {
+	Type string `json:"type"`
+}
+
 type LobbyPlayersMessage struct {
-	Type    string           `json:"type"`
+	Signal
 	Players []PlayerIdentity `json:"players"`
 }
 
-type Signal struct {
-	Type string `json:"type"`
+type StartGameMessage struct {
+	Signal
+	QuizID int `json:"quiz_id"`
 }

@@ -134,3 +134,20 @@ func (a *App) handleAdmin(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, "web/admin_login.html")
 	}
 }
+
+func (a *App) handleQuizzes(w http.ResponseWriter, r *http.Request) {
+	if !a.IsAdmin(r) {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+
+	qs := make([]QuizInfo, 0, len(a.quizzes))
+
+	for _, quiz := range a.quizzes {
+		qs = append(qs, QuizInfo{ID: quiz.ID, Title: quiz.Title})
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(qs)
+}

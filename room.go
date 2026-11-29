@@ -9,12 +9,14 @@ import (
 )
 
 type Room struct {
-	id      string
-	players map[string]*Player
-	clients map[string]*Client
-	started bool
-	mu      sync.Mutex
-	admin   *Client
+	id           string
+	players      map[string]*Player
+	clients      map[string]*Client
+	started      bool
+	mu           sync.Mutex
+	admin        *Client
+	quiz         *Quiz
+	currQuestion int
 }
 
 type PlayerIdentity struct {
@@ -26,9 +28,10 @@ var ErrGameStarted = errors.New("game has already started")
 
 func NewRoom(id string) *Room {
 	return &Room{
-		id:      id,
-		players: make(map[string]*Player),
-		clients: make(map[string]*Client),
+		id:           id,
+		players:      make(map[string]*Player),
+		clients:      make(map[string]*Client),
+		currQuestion: -1,
 	}
 }
 
@@ -250,11 +253,14 @@ func (r *Room) DisconnectAdmin(client *Client) {
 	}
 }
 
-func (r *Room) StartGame(client *Client) bool {
+func (r *Room) StartGame(client *Client, quiz *Quiz) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	if client != r.admin || r.started {
+		return false
+	}
+	if quiz == nil || len(quiz.Questions) == 0 {
 		return false
 	}
 
@@ -270,6 +276,7 @@ func (r *Room) StartGame(client *Client) bool {
 		return false
 	}
 
+	r.quiz = quiz
 	r.started = true
 	return true
 }

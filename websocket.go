@@ -165,8 +165,23 @@ func (a *App) handleAdminWebSocket(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		if s.Type == "start_game" {
-			if a.Room.StartGame(client) {
+		switch s.Type {
+		case "start_game":
+			var s StartGameMessage
+
+			err := json.Unmarshal(msg, &s)
+			if err != nil {
+				log.Println(err)
+				continue
+			}
+
+			quiz, ok := a.GetQuiz(s.QuizID)
+			if !ok {
+				log.Printf("Quiz not found: ID=%d", s.QuizID)
+				continue
+			}
+
+			if a.Room.StartGame(client, quiz) {
 				log.Println("Game started")
 			}
 		}
