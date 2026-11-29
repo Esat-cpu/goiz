@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"net/http"
 	"time"
@@ -152,6 +153,22 @@ func (a *App) handleAdminWebSocket(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		log.Printf("%s %s\n", msgType, msg)
+		if msgType != websocket.MessageText {
+			continue
+		}
+
+		var s Signal
+
+		err = json.Unmarshal(msg, &s)
+		if err != nil {
+			log.Println(err)
+			continue
+		}
+
+		if s.Type == "start_game" {
+			if a.Room.StartGame(client) {
+				log.Println("Game started")
+			}
+		}
 	}
 }

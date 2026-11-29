@@ -249,3 +249,27 @@ func (r *Room) DisconnectAdmin(client *Client) {
 		r.admin = nil
 	}
 }
+
+func (r *Room) StartGame(client *Client) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if client != r.admin || r.started {
+		return false
+	}
+
+	// Remove players who joined via HTTP but never established
+	// a WebSocket connection. They are not eligible to participate.
+	for id, player := range r.players {
+		if !player.Online {
+			delete(r.players, id)
+		}
+	}
+
+	if len(r.players) == 0 {
+		return false
+	}
+
+	r.started = true
+	return true
+}
