@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -11,23 +12,34 @@ func (a *App) handleIndex(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	if _, ok := a.GetPlayerFromRequest(r); ok {
-		http.Redirect(w, r, "/lobby", http.StatusSeeOther)
+		http.Redirect(w, r, "/play", http.StatusSeeOther)
 		return
 	}
 
 	http.ServeFile(w, r, "web/index.html")
 }
 
-func (a *App) handleLobby(w http.ResponseWriter, r *http.Request) {
+func (a *App) handlePlay(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
-	_, ok := a.GetPlayerFromRequest(r)
+	player, ok := a.GetPlayerFromRequest(r)
 	if !ok {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 
-	http.ServeFile(w, r, "web/lobby.html")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+
+	data := PlayerIdentity{
+		ID:       player.ID,
+		Nickname: player.Nickname,
+	}
+
+	err := a.templates.ExecuteTemplate(w, "player.html", data)
+	if err != nil {
+		log.Println(err)
+		return
+	}
 }
 
 func (a *App) handleJoin(w http.ResponseWriter, r *http.Request) {

@@ -25,7 +25,13 @@ func (c *Client) writePump(ctx context.Context) {
 			writeCancel()
 			if err != nil {
 				c.cancel()
-				log.Println(err)
+
+				switch websocket.CloseStatus(err) {
+				case websocket.StatusNormalClosure, websocket.StatusGoingAway:
+				default:
+					log.Println(err)
+				}
+
 				return
 			}
 		case <-ctx.Done():
@@ -70,7 +76,12 @@ func (a *App) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	for {
 		msgType, msg, err := conn.Read(ctx)
 		if err != nil {
-			log.Println(err)
+			switch websocket.CloseStatus(err) {
+			case websocket.StatusNormalClosure, websocket.StatusGoingAway:
+			default:
+				log.Println(err)
+			}
+
 			return
 		}
 

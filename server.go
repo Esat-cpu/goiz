@@ -1,6 +1,7 @@
 package main
 
 import (
+	"html/template"
 	"log"
 	"net/http"
 	"sync"
@@ -10,6 +11,7 @@ type App struct {
 	Room      *Room
 	Sessions  map[string]Session
 	sessionMu sync.Mutex
+	templates *template.Template
 }
 
 func HTTPServer() {
@@ -18,11 +20,17 @@ func HTTPServer() {
 		Sessions: make(map[string]Session),
 	}
 
+	tmpl, err := template.ParseFiles("web/player.html")
+	if err != nil {
+		log.Fatal(err)
+	}
+	app.templates = tmpl
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /{$}", app.handleIndex)
 	mux.HandleFunc("POST /join", app.handleJoin)
-	mux.HandleFunc("GET /lobby", app.handleLobby)
+	mux.HandleFunc("GET /play", app.handlePlay)
 
 	mux.Handle("/css/",
 		http.StripPrefix("/css/", http.FileServer(http.Dir("web/css"))))

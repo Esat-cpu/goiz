@@ -1,5 +1,6 @@
 export class PlayerList {
-  constructor(root) {
+  constructor(root, currentPlayerId) {
+    this.currentPlayerId = currentPlayerId;
     this.players = new Map();
     this.available = false;
     this.list = root.querySelector("#player-list");
@@ -61,6 +62,7 @@ export class PlayerList {
       avatar.textContent = Array.from(player.nickname.trim())[0].toLocaleUpperCase("tr-TR");
       const name = document.createElement("span");
       name.className = "player-name";
+      if (player.id === this.currentPlayerId) name.classList.add("player-name-self");
       // Nicknames are untrusted input: never interpolate them into HTML.
       name.textContent = player.nickname;
       item.append(avatar, name);

@@ -1,7 +1,7 @@
 import { PlayerList } from "./player-list.js";
 
 window.quizRoom = Object.freeze({
-  players: new PlayerList(document.querySelector(".players-card")),
+  players: new PlayerList(document.querySelector(".players-card"), document.body.dataset.playerId),
 });
 
 // Host controls stay disabled until authenticated host actions exist.

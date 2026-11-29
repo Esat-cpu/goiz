@@ -56,7 +56,7 @@ form.addEventListener("submit", async (event) => {
 
     joined = true;
     statusMessage.textContent = "Katıldın. Bekleme odası açılıyor.";
-    window.location.assign("/lobby");
+    window.location.assign("/play");
   } catch (error) {
     showError(error.name === "AbortError"
       ? "Sunucu zamanında yanıt vermedi. Lütfen tekrar dene."

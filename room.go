@@ -16,7 +16,7 @@ type Room struct {
 	mu      sync.Mutex
 }
 
-type LobbyPlayer struct {
+type PlayerIdentity struct {
 	ID       string
 	Nickname string
 }
@@ -73,6 +73,7 @@ func (r *Room) Connect(playerID string, client *Client) bool {
 
 	r.clients[playerID] = client
 
+	wasOnline := p.Online
 	p.Online = true
 	p.connGen++
 
@@ -86,7 +87,9 @@ func (r *Room) Connect(playerID string, client *Client) bool {
 		oldConn.cancel()
 	}
 
-	log.Printf("Player connected: Nickname: [%s] ID: [%s]\n", p.Nickname, p.ID)
+	if !wasOnline {
+		log.Printf("Player connected: Nickname: [%s] ID: [%s]\n", p.Nickname, p.ID)
+	}
 
 	return true
 }
@@ -156,12 +159,12 @@ func (r *Room) broadcastLocked(msg []byte) {
 	}
 }
 
-func (r *Room) onlineLobbyPlayersLocked() []LobbyPlayer {
-	li := make([]LobbyPlayer, 0, 10)
+func (r *Room) onlineLobbyPlayersLocked() []PlayerIdentity {
+	li := make([]PlayerIdentity, 0, 10)
 
 	for _, player := range r.players {
 		if player.Online {
-			li = append(li, LobbyPlayer{
+			li = append(li, PlayerIdentity{
 				ID:       player.ID,
 				Nickname: player.Nickname,
 			})
