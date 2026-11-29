@@ -111,3 +111,47 @@ func heartbeat(ctx context.Context, conn *websocket.Conn, cancel context.CancelF
 		}
 	}
 }
+
+func (a *App) handleAdminWebSocket(w http.ResponseWriter, r *http.Request) {
+	if !a.IsAdmin(r) {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+
+	conn, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		log.Println(err)
+		return
+	}
+	defer conn.CloseNow()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	client := &Client{
+		conn:   conn,
+		cancel: cancel,
+		send:   make(chan []byte, 32),
+	}
+
+	a.Room.ConnectAdmin(client)
+	defer a.Room.DisconnectAdmin(client)
+
+	go heartbeat(ctx, conn, cancel)
+	go client.writePump(ctx)
+
+	for {
+		msgType, msg, err := conn.Read(ctx)
+		if err != nil {
+			switch websocket.CloseStatus(err) {
+			case websocket.StatusNormalClosure, websocket.StatusGoingAway:
+			default:
+				log.Println(err)
+			}
+
+			return
+		}
+
+		log.Printf("%s %s\n", msgType, msg)
+	}
+}

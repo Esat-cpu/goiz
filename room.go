@@ -14,6 +14,7 @@ type Room struct {
 	clients map[string]*Client
 	started bool
 	mu      sync.Mutex
+	admin   *Client
 }
 
 type PlayerIdentity struct {
@@ -189,4 +190,26 @@ func (r *Room) broadcastLobbyPlayersLocked() {
 	}
 
 	r.broadcastLocked(msg)
+}
+
+func (r *Room) ConnectAdmin(client *Client) {
+	r.mu.Lock()
+
+	oldConn := r.admin
+	r.admin = client
+
+	r.mu.Unlock()
+
+	if oldConn != nil {
+		oldConn.cancel()
+	}
+}
+
+func (r *Room) DisconnectAdmin(client *Client) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if client == r.admin {
+		r.admin = nil
+	}
 }
