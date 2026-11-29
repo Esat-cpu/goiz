@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101d2b">
+  <title>Yönetici girişi · Ready, Go!</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/admin-login.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Ready, Go! ana sayfa"><span class="brand-ready">Ready,</span> <span class="brand-go">Go!</span></a>
+    </header>
+    <main class="join-layout">
+      <section class="card join-card" aria-labelledby="login-title">
+        <h1 id="login-title">Yönetici girişi</h1>
+        <form id="admin-login" action="/admin/login" method="post" autocomplete="off">
+          <div class="field">
+            <label for="code">Giriş kodu</label>
+            <input id="code" name="code" type="password" required aria-describedby="login-error">
+          </div>
+          <p class="form-error" id="login-error" role="alert" hidden></p>
+          <button class="button button-primary" type="submit">Giriş yap</button>
+        </form>
+        <noscript><p class="notice">Giriş yapmak için JavaScript'i etkinleştir.</p></noscript>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

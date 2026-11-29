@@ -47,6 +47,7 @@ func HTTPServer() {
 	mux.HandleFunc("GET /ws", app.handleWebSocket)
 
 	mux.HandleFunc("POST /admin/login", app.handleAdminLogin)
+	mux.HandleFunc("GET /admin", app.handleAdmin)
 
 	log.Println("Server is listening on port 8080")
 	log.Printf("Admin login code: %s", app.adminCode)

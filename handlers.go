@@ -124,3 +124,13 @@ func (a *App) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 	}
 }
+
+func (a *App) handleAdmin(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+
+	if a.IsAdmin(r) {
+		http.ServeFile(w, r, "web/admin.html")
+	} else {
+		http.ServeFile(w, r, "web/admin_login.html")
+	}
+}
