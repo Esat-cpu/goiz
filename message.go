@@ -38,3 +38,18 @@ type AnswerAckMessage struct {
 	QuestionID int  `json:"question_id"`
 	Accepted   bool `json:"accepted"`
 }
+
+type QuestionResultMessage struct {
+	Signal              // "question_result"
+	QuestionID    int   `json:"question_id"`
+	CorrectOption int   `json:"correct_option"`
+	Distribution  []int `json:"distribution"`
+}
+
+type PlayerResultMessage struct {
+	QuestionResultMessage
+	SelectedOption *int `json:"selected_option"`
+	Correct        bool `json:"correct"`
+	GainedScore    int  `json:"gained_score"`
+	TotalScore     int  `json:"total_score"`
+}

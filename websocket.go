@@ -41,6 +41,21 @@ func (c *Client) writePump(ctx context.Context) {
 	}
 }
 
+func (c *Client) SendJSON(st any) error {
+	msg, err := json.Marshal(st)
+	if err != nil {
+		return err
+	}
+
+	select {
+	case c.send <- msg:
+	default:
+		c.cancel()
+	}
+
+	return nil
+}
+
 func (a *App) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	p, ok := a.GetPlayerFromRequest(r)
 	if !ok {

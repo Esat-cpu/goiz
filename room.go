@@ -347,12 +347,54 @@ func (r *Room) startQuestionLocked() {
 func (r *Room) finishQuestionLocked() {
 	r.game.questionOpen = false
 
-	for pid, ans := range r.game.answers {
-		quest := r.game.quiz.Questions[r.game.currQuestion]
+	quest := r.game.quiz.Questions[r.game.currQuestion]
+	distribution := make([]int, len(quest.Options))
+	messages := make(map[string]PlayerResultMessage, len(r.players))
 
-		p := r.players[pid]
-		if ans.Option == quest.CorrectOption {
-			p.Score += gainedScore(ans.ReceivedAt, r.game.questionDeadline, quest.Duration)
+	for pid, p := range r.players {
+		var result PlayerResultMessage
+
+		ans, ok := r.game.answers[pid]
+		if ok {
+			result.SelectedOption = new(ans.Option)
+
+			if ans.Option == quest.CorrectOption {
+				gained := gainedScore(ans.ReceivedAt, r.game.questionDeadline, quest.Duration)
+				p.Score += gained
+
+				result.GainedScore = gained
+				result.Correct = true
+			}
+
+			distribution[ans.Option]++
+		}
+
+		result.TotalScore = p.Score
+		messages[pid] = result
+	}
+
+	results := QuestionResultMessage{
+		Type:          "question_result",
+		QuestionID:    quest.ID,
+		CorrectOption: quest.CorrectOption,
+		Distribution:  distribution,
+	}
+
+	if r.admin != nil {
+		err := r.admin.SendJSON(results)
+		if err != nil {
+			log.Println(err)
+			return
+		}
+	}
+
+	for pid, client := range r.clients {
+		res := messages[pid]
+		res.QuestionResultMessage = results
+
+		err := client.SendJSON(res)
+		if err != nil {
+			log.Println(err)
 		}
 	}
 }
