@@ -9,14 +9,13 @@ import (
 )
 
 type Room struct {
-	id           string
-	players      map[string]*Player
-	clients      map[string]*Client
-	started      bool
-	mu           sync.Mutex
-	admin        *Client
-	quiz         *Quiz
-	currQuestion int
+	id      string
+	players map[string]*Player
+	clients map[string]*Client
+	admin   *Client
+	mu      sync.Mutex
+
+	game Game
 }
 
 type PlayerIdentity struct {
@@ -28,10 +27,13 @@ var ErrGameStarted = errors.New("game has already started")
 
 func NewRoom(id string) *Room {
 	return &Room{
-		id:           id,
-		players:      make(map[string]*Player),
-		clients:      make(map[string]*Client),
-		currQuestion: -1,
+		id:      id,
+		players: make(map[string]*Player),
+		clients: make(map[string]*Client),
+
+		game: Game{
+			currQuestion: -1,
+		},
 	}
 }
 
@@ -43,7 +45,7 @@ func (r *Room) Join(player *Player) error {
 		return nil
 	}
 
-	if r.started {
+	if r.game.started {
 		return ErrGameStarted
 	}
 
@@ -81,7 +83,7 @@ func (r *Room) Connect(playerID string, client *Client) bool {
 	p.Online = true
 	p.connGen++
 
-	if !r.started {
+	if !r.game.started {
 		r.broadcastLobbyPlayersLocked()
 	}
 
@@ -130,7 +132,7 @@ func (r *Room) Disconnect(playerID string, client *Client) {
 
 		log.Printf("Player disconnected: Nickname: [%s]\n", p.Nickname)
 
-		if r.started {
+		if r.game.started {
 			p.Online = false
 		} else {
 			delete(r.players, playerID)
@@ -257,7 +259,7 @@ func (r *Room) StartGame(client *Client, quiz *Quiz) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	if client != r.admin || r.started {
+	if client != r.admin || r.game.started {
 		return false
 	}
 	if quiz == nil || len(quiz.Questions) == 0 {
@@ -276,7 +278,122 @@ func (r *Room) StartGame(client *Client, quiz *Quiz) bool {
 		return false
 	}
 
-	r.quiz = quiz
-	r.started = true
+	r.game.quiz = quiz
+	r.game.started = true
+
+	r.prepareQuestionLocked()
+
 	return true
+}
+
+func (r *Room) prepareQuestionLocked() {
+	now := time.Now()
+
+	r.game.readyDeadline = now.Add(2 * time.Second)
+	rmsg := ReadyMessage{
+		Type:     "ready",
+		Deadline: r.game.readyDeadline.UnixMilli(),
+	}
+
+	msg, err := json.Marshal(rmsg)
+	if err != nil {
+		log.Println(err)
+		return
+	}
+
+	r.broadcastLocked(msg)
+
+	time.AfterFunc(time.Until(r.game.readyDeadline), func() {
+		r.mu.Lock()
+		r.startQuestionLocked()
+		r.mu.Unlock()
+	})
+}
+
+func (r *Room) startQuestionLocked() {
+	r.game.currQuestion++
+	r.game.answers = make(map[string]Answer, len(r.players))
+
+	quest := r.game.quiz.Questions[r.game.currQuestion]
+
+	dead := time.Now().Add(quest.Duration)
+
+	q := QuestionMessage{
+		Type:     "question",
+		ID:       quest.ID,
+		Text:     quest.Text,
+		Options:  quest.Options,
+		Deadline: dead.UnixMilli(),
+	}
+
+	msg, err := json.Marshal(q)
+	if err != nil {
+		log.Println(err)
+		return
+	}
+
+	r.game.questionDeadline = dead
+	r.game.readyDeadline = time.Time{}
+	r.game.questionOpen = true
+	r.broadcastLocked(msg)
+
+	time.AfterFunc(time.Until(r.game.questionDeadline), func() {
+		r.mu.Lock()
+		r.finishQuestionLocked()
+		r.mu.Unlock()
+	})
+}
+
+func (r *Room) finishQuestionLocked() {
+	r.game.questionOpen = false
+
+	for pid, ans := range r.game.answers {
+		quest := r.game.quiz.Questions[r.game.currQuestion]
+
+		p := r.players[pid]
+		if ans.Option == quest.CorrectOption {
+			p.Score += gainedScore(ans.ReceivedAt, r.game.questionDeadline, quest.Duration)
+		}
+	}
+}
+
+func (r *Room) SubmitAnswer(playerID string, questionID int, option *int) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if !r.game.questionOpen {
+		return false
+	}
+
+	quest := r.game.quiz.Questions[r.game.currQuestion]
+	now := time.Now()
+
+	if option == nil || *option < 0 || *option >= len(quest.Options) {
+		return false
+	}
+
+	if _, ok := r.players[playerID]; !ok {
+		return false
+	}
+
+	if quest.ID != questionID || !now.Before(r.game.questionDeadline) {
+		return false
+	}
+
+	if _, ok := r.game.answers[playerID]; ok {
+		return false
+	}
+
+	r.game.answers[playerID] = Answer{
+		Option:     *option,
+		ReceivedAt: now,
+	}
+
+	return true
+}
+
+func gainedScore(recieveTime time.Time, deadline time.Time, questionDuration time.Duration) int {
+	remainingTime := deadline.Sub(recieveTime)
+	score := 10 + 10*(remainingTime.Seconds()/questionDuration.Seconds())
+	return int(score)
 }

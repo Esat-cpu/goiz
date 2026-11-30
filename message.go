@@ -5,11 +5,36 @@ type Signal struct {
 }
 
 type LobbyPlayersMessage struct {
-	Signal
+	Signal                   // "lobby_players"
 	Players []PlayerIdentity `json:"players"`
 }
 
 type StartGameMessage struct {
-	Signal
+	Signal     // "start_game"
 	QuizID int `json:"quiz_id"`
+}
+
+type ReadyMessage struct {
+	Signal         // "ready"
+	Deadline int64 `json:"deadline"`
+}
+
+type QuestionMessage struct {
+	Signal            // "question"
+	ID       int      `json:"id"`
+	Text     string   `json:"text"`
+	Options  []string `json:"options"`
+	Deadline int64    `json:"deadline"`
+}
+
+type AnswerMessage struct {
+	Signal          // "answer"
+	QuestionID int  `json:"question_id"`
+	Option     *int `json:"option"`
+}
+
+type AnswerAckMessage struct {
+	Signal          // "answer_ack"
+	QuestionID int  `json:"question_id"`
+	Accepted   bool `json:"accepted"`
 }

@@ -86,7 +86,48 @@ func (a *App) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		log.Printf("%s %s\n", msgType, msg)
+		if msgType != websocket.MessageText {
+			continue
+		}
+
+		var s Signal
+
+		err = json.Unmarshal(msg, &s)
+		if err != nil {
+			log.Println(err)
+			continue
+		}
+
+		switch s.Type {
+		case "answer":
+			var s AnswerMessage
+
+			err = json.Unmarshal(msg, &s)
+			if err != nil {
+				log.Println(err)
+				continue
+			}
+
+			ok := a.Room.SubmitAnswer(p.ID, s.QuestionID, s.Option)
+
+			ackMsg := AnswerAckMessage{
+				Type:       "answer_ack",
+				QuestionID: s.QuestionID,
+				Accepted:   ok,
+			}
+
+			msg, err := json.Marshal(ackMsg)
+			if err != nil {
+				log.Println(err)
+				return
+			}
+
+			select {
+			case client.send <- msg:
+			default:
+				client.cancel()
+			}
+		}
 	}
 }
 
