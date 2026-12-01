@@ -17,7 +17,7 @@ func (a *App) handleIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.ServeFile(w, r, "web/index.html")
+	http.ServeFileFS(w, r, webFS, "web/index.html")
 }
 
 func (a *App) handlePlay(w http.ResponseWriter, r *http.Request) {
@@ -129,9 +129,9 @@ func (a *App) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 
 	if a.IsAdmin(r) {
-		http.ServeFile(w, r, "web/admin.html")
+		http.ServeFileFS(w, r, webFS, "web/admin.html")
 	} else {
-		http.ServeFile(w, r, "web/admin_login.html")
+		http.ServeFileFS(w, r, webFS, "web/admin_login.html")
 	}
 }
 

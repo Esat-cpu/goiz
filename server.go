@@ -1,11 +1,16 @@
 package main
 
 import (
+	"embed"
 	"html/template"
+	"io/fs"
 	"log"
 	"net/http"
 	"sync"
 )
+
+//go:embed web
+var webFS embed.FS
 
 type App struct {
 	Room *Room
@@ -32,6 +37,13 @@ func (a *App) GetQuiz(id int) (*Quiz, bool) {
 }
 
 func HTTPServer() {
+	frontendFS, err := fs.Sub(webFS, "web")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fileServer := http.FileServerFS(frontendFS)
+
 	app := &App{
 		Room:         NewRoom("1"),
 		Sessions:     make(map[string]Session),
@@ -40,7 +52,7 @@ func HTTPServer() {
 		quizzes:      defaultQuizzes(),
 	}
 
-	tmpl, err := template.ParseFiles("web/player.html")
+	tmpl, err := template.ParseFS(webFS, "web/player.html")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -54,10 +66,8 @@ func HTTPServer() {
 
 	mux.HandleFunc("GET /ws", app.handleWebSocket)
 
-	mux.Handle("/css/",
-		http.StripPrefix("/css/", http.FileServer(http.Dir("web/css"))))
-	mux.Handle("/js/",
-		http.StripPrefix("/js/", http.FileServer(http.Dir("web/js"))))
+	mux.Handle("/css/", fileServer)
+	mux.Handle("/js/", fileServer)
 
 	mux.HandleFunc("POST /admin/login", app.handleAdminLogin)
 	mux.HandleFunc("GET /admin", app.handleAdmin)
