@@ -64,3 +64,8 @@ type LeaderboardMessage struct {
 	Signal                     // "leaderboard"
 	Players []LeaderboardEntry `json:"players"`
 }
+
+type ShowLeaderboardMessage Signal // "show_leaderboard"
+type NextMessage Signal            // "next"
+
+type GameFinishedMessage LeaderboardMessage // "game_finished"

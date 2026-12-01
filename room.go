@@ -453,3 +453,61 @@ func (r *Room) leaderboardLocked() []LeaderboardEntry {
 
 	return li
 }
+
+func (r *Room) ShowLeaderBoard(client *Client) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if client != r.admin {
+		return false
+	}
+
+	if r.game.phase != PhaseResults {
+		return false
+	}
+
+	msg, err := json.Marshal(LeaderboardMessage{
+		Type:    "leaderboard",
+		Players: r.leaderboardLocked(),
+	})
+	if err != nil {
+		log.Println(err)
+		return false
+	}
+
+	r.broadcastLocked(msg)
+	r.game.phase = PhaseLeaderboard
+	return true
+}
+
+func (r *Room) Next(client *Client) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if client != r.admin || r.game.phase != PhaseLeaderboard {
+		return false
+	}
+
+	if r.game.currQuestNumber+1 < len(r.game.quiz.Questions) {
+		r.prepareQuestionLocked()
+	} else {
+		r.finishGameLocked()
+	}
+
+	return true
+}
+
+func (r *Room) finishGameLocked() {
+	r.game.phase = PhaseFinished
+
+	msg, err := json.Marshal(GameFinishedMessage{
+		Type:    "game_finished",
+		Players: r.leaderboardLocked(),
+	})
+	if err != nil {
+		log.Println(err)
+		return
+	}
+
+	r.broadcastLocked(msg)
+}

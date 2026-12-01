@@ -240,6 +240,16 @@ func (a *App) handleAdminWebSocket(w http.ResponseWriter, r *http.Request) {
 			if a.Room.StartGame(client, quiz) {
 				log.Println("Game started")
 			}
+
+		case "show_leaderboard":
+			if !a.Room.ShowLeaderBoard(client) {
+				log.Println("Show leaderboard request rejected")
+			}
+
+		case "next":
+			if !a.Room.Next(client) {
+				log.Println("The next request rejected")
+			}
 		}
 	}
 }
