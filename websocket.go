@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"time"
@@ -27,9 +28,7 @@ func (c *Client) writePump(ctx context.Context) {
 			if err != nil {
 				c.cancel()
 
-				switch websocket.CloseStatus(err) {
-				case websocket.StatusNormalClosure, websocket.StatusGoingAway:
-				default:
+				if !isExpectedClose(err) {
 					log.Println(err)
 				}
 
@@ -54,6 +53,17 @@ func (c *Client) SendJSON(st any) error {
 	}
 
 	return nil
+}
+
+func isExpectedClose(err error) bool {
+	switch websocket.CloseStatus(err) {
+	case websocket.StatusNormalClosure,
+		websocket.StatusGoingAway,
+		websocket.StatusNoStatusRcvd:
+		return true
+	}
+
+	return errors.Is(err, context.Canceled)
 }
 
 func (a *App) handleWebSocket(w http.ResponseWriter, r *http.Request) {
@@ -92,9 +102,7 @@ func (a *App) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	for {
 		msgType, msg, err := conn.Read(ctx)
 		if err != nil {
-			switch websocket.CloseStatus(err) {
-			case websocket.StatusNormalClosure, websocket.StatusGoingAway:
-			default:
+			if !isExpectedClose(err) {
 				log.Println(err)
 			}
 
@@ -200,9 +208,7 @@ func (a *App) handleAdminWebSocket(w http.ResponseWriter, r *http.Request) {
 	for {
 		msgType, msg, err := conn.Read(ctx)
 		if err != nil {
-			switch websocket.CloseStatus(err) {
-			case websocket.StatusNormalClosure, websocket.StatusGoingAway:
-			default:
+			if !isExpectedClose(err) {
 				log.Println(err)
 			}
 
