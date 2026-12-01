@@ -10,8 +10,8 @@ import (
 
 type Room struct {
 	id      string
-	players map[string]*Player
-	clients map[string]*Client
+	players map[string]*Player // keyed by player ID
+	clients map[string]*Client // keyed by player ID
 	admin   *Client
 	mu      sync.Mutex
 
@@ -255,6 +255,14 @@ func (r *Room) DisconnectAdmin(client *Client) {
 	}
 }
 
+func (r *Room) removeOfflinesLocked() {
+	for id, player := range r.players {
+		if !player.Online {
+			delete(r.players, id)
+		}
+	}
+}
+
 func (r *Room) StartGame(client *Client, quiz *Quiz) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -268,11 +276,7 @@ func (r *Room) StartGame(client *Client, quiz *Quiz) bool {
 
 	// Remove players who joined via HTTP but never established
 	// a WebSocket connection. They are not eligible to participate.
-	for id, player := range r.players {
-		if !player.Online {
-			delete(r.players, id)
-		}
-	}
+	r.removeOfflinesLocked()
 
 	if len(r.players) == 0 {
 		return false
@@ -510,4 +514,24 @@ func (r *Room) finishGameLocked() {
 	}
 
 	r.broadcastLocked(msg)
+}
+
+func (r *Room) ResetGame(client *Client) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if client != r.admin || r.game.phase != PhaseFinished {
+		return false
+	}
+
+	r.game = Game{currQuestNumber: -1}
+	r.removeOfflinesLocked()
+
+	for _, p := range r.players {
+		p.Score = 0
+	}
+
+	r.broadcastLobbyPlayersLocked()
+
+	return true
 }

@@ -69,3 +69,5 @@ type ShowLeaderboardMessage Signal // "show_leaderboard"
 type NextMessage Signal            // "next"
 
 type GameFinishedMessage LeaderboardMessage // "game_finished"
+
+type ResetGameMessage Signal // "reset_game"
