@@ -83,8 +83,49 @@ func (r *Room) Connect(playerID string, client *Client) bool {
 	p.Online = true
 	p.connGen++
 
-	if r.game.phase == PhaseLobby {
+	switch r.game.phase {
+	case PhaseLobby:
 		r.broadcastLobbyPlayersLocked()
+
+	case PhaseReady:
+		err := client.SendJSON(NewReadyMessage(&r.game))
+		if err != nil {
+			log.Println(err)
+		}
+
+	case PhaseQuestion:
+		m := NewQuestionMessage(&r.game)
+
+		if ans, answered := r.game.answers[p.ID]; answered {
+			m.SelectedOption = new(ans.Option)
+		}
+
+		err := client.SendJSON(m)
+		if err != nil {
+			log.Println(err)
+		}
+
+	case PhaseResults:
+		err := client.SendJSON(NewPlayerResultMessage(p, &r.game))
+		if err != nil {
+			log.Println(err)
+		}
+
+	case PhaseLeaderboard:
+		msg, err := json.Marshal(NewLeaderboardMessage(r))
+		if err != nil {
+			log.Println(err)
+			break
+		}
+		r.broadcastLocked(msg)
+
+	case PhaseFinished:
+		msg, err := json.Marshal(NewGameFinishedMessage(r))
+		if err != nil {
+			log.Println(err)
+			break
+		}
+		r.broadcastLocked(msg)
 	}
 
 	r.mu.Unlock()
@@ -134,6 +175,26 @@ func (r *Room) Disconnect(playerID string, client *Client) {
 
 		if r.game.phase != PhaseLobby {
 			p.Online = false
+
+			switch r.game.phase {
+			case PhaseLeaderboard:
+				msg, err := json.Marshal(NewLeaderboardMessage(r))
+				if err != nil {
+					log.Println(err)
+					return
+				}
+
+				r.broadcastLocked(msg)
+
+			case PhaseFinished:
+				msg, err := json.Marshal(NewGameFinishedMessage(r))
+				if err != nil {
+					log.Println(err)
+					return
+				}
+
+				r.broadcastLocked(msg)
+			}
 		} else {
 			delete(r.players, playerID)
 			r.broadcastLobbyPlayersLocked()
@@ -237,7 +298,40 @@ func (r *Room) ConnectAdmin(client *Client) {
 	oldConn := r.admin
 	r.admin = client
 
-	r.getLobbyPlayersForAdminLocked()
+	switch r.game.phase {
+	case PhaseLobby:
+		r.getLobbyPlayersForAdminLocked()
+
+	case PhaseReady:
+		err := client.SendJSON(NewReadyMessage(&r.game))
+		if err != nil {
+			log.Println(err)
+		}
+
+	case PhaseQuestion:
+		err := client.SendJSON(NewQuestionMessage(&r.game))
+		if err != nil {
+			log.Println(err)
+		}
+
+	case PhaseResults:
+		err := client.SendJSON(NewQuestionResultMessage(&r.game))
+		if err != nil {
+			log.Println(err)
+		}
+
+	case PhaseLeaderboard:
+		err := client.SendJSON(NewLeaderboardMessage(r))
+		if err != nil {
+			log.Println(err)
+		}
+
+	case PhaseFinished:
+		err := client.SendJSON(NewGameFinishedMessage(r))
+		if err != nil {
+			log.Println(err)
+		}
+	}
 
 	r.mu.Unlock()
 
@@ -294,10 +388,7 @@ func (r *Room) prepareQuestionLocked() {
 	r.game.phase = PhaseReady
 
 	r.game.readyDeadline = now.Add(2 * time.Second)
-	rmsg := ReadyMessage{
-		Type:     "ready",
-		Deadline: r.game.readyDeadline.UnixMilli(),
-	}
+	rmsg := NewReadyMessage(&r.game)
 
 	msg, err := json.Marshal(rmsg)
 	if err != nil {
@@ -319,16 +410,8 @@ func (r *Room) startQuestionLocked() {
 	r.game.answers = make(map[string]Answer, len(r.players))
 
 	quest := r.game.currQuestion()
-
-	dead := time.Now().Add(quest.Duration)
-
-	q := QuestionMessage{
-		Type:     "question",
-		ID:       quest.ID,
-		Text:     quest.Text,
-		Options:  quest.Options,
-		Deadline: dead.UnixMilli(),
-	}
+	r.game.questionDeadline = time.Now().Add(quest.Duration)
+	q := NewQuestionMessage(&r.game)
 
 	msg, err := json.Marshal(q)
 	if err != nil {
@@ -336,7 +419,6 @@ func (r *Room) startQuestionLocked() {
 		return
 	}
 
-	r.game.questionDeadline = dead
 	r.game.readyDeadline = time.Time{}
 	r.game.phase = PhaseQuestion
 	r.broadcastLocked(msg)
@@ -352,50 +434,30 @@ func (r *Room) finishQuestionLocked() {
 	r.game.phase = PhaseResults
 
 	quest := r.game.currQuestion()
-	distribution := make([]int, len(quest.Options))
-	messages := make(map[string]PlayerResultMessage, len(r.players))
+	r.game.distribution = make([]int, len(quest.Options))
 
 	for pid, p := range r.players {
-		var result PlayerResultMessage
-
 		ans, ok := r.game.answers[pid]
 		if ok {
-			result.SelectedOption = new(ans.Option)
-
 			if ans.Option == quest.CorrectOption {
-				gained := gainedScore(ans.ReceivedAt, r.game.questionDeadline, quest.Duration)
-				p.Score += gained
-
-				result.GainedScore = gained
-				result.Correct = true
+				p.Score += gainedScore(ans.ReceivedAt, r.game.questionDeadline, quest.Duration)
 			}
 
-			distribution[ans.Option]++
+			r.game.distribution[ans.Option]++
 		}
-
-		result.TotalScore = p.Score
-		messages[pid] = result
-	}
-
-	results := QuestionResultMessage{
-		Type:          "question_result",
-		QuestionID:    quest.ID,
-		CorrectOption: quest.CorrectOption,
-		Distribution:  distribution,
 	}
 
 	if r.admin != nil {
-		err := r.admin.SendJSON(results)
+		err := r.admin.SendJSON(NewQuestionResultMessage(&r.game))
 		if err != nil {
 			log.Println(err)
 		}
 	}
 
 	for pid, client := range r.clients {
-		res := messages[pid]
-		res.QuestionResultMessage = results
+		player := r.players[pid]
 
-		err := client.SendJSON(res)
+		err := client.SendJSON(NewPlayerResultMessage(player, &r.game))
 		if err != nil {
 			log.Println(err)
 		}
@@ -504,10 +566,7 @@ func (r *Room) Next(client *Client) bool {
 func (r *Room) finishGameLocked() {
 	r.game.phase = PhaseFinished
 
-	msg, err := json.Marshal(GameFinishedMessage{
-		Type:    "game_finished",
-		Players: r.leaderboardLocked(),
-	})
+	msg, err := json.Marshal(NewGameFinishedMessage(r))
 	if err != nil {
 		log.Println(err)
 		return

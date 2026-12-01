@@ -9,6 +9,7 @@ type Game struct {
 	questionDeadline time.Time
 	readyDeadline    time.Time
 	answers          map[string]Answer // keyed by player ID
+	distribution     []int
 }
 
 func (g *Game) currQuestion() *Question {
