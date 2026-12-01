@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101d2b">
   <title>Yönetici · Ready, Go!</title>
+  <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="css/styles.css">
   <script type="module" src="/js/room.js"></script>
 </head>
@@ -12,35 +13,72 @@
   <div class="page-shell host-shell">
     <header class="site-header">
       <a class="brand" href="/" aria-label="Ready, Go! ana sayfa"><span class="brand-ready">Ready,</span> <span class="brand-go">Go!</span></a>
+      <button class="theme-button" type="button" aria-label="Koyu mavi tema" aria-pressed="false" title="Temayı değiştir">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+          <circle cx="8.5" cy="10" r="6.5" fill="#DCEBF2"/>
+          <circle cx="15.5" cy="14" r="6.5" fill="#192C3E" stroke="#A5BDCE" stroke-width="1.5"/>
+        </svg>
+      </button>
     </header>
-    <main class="host-main">
-      <div class="page-heading"><h1>Yarışma yönetimi</h1></div>
-      <div class="host-grid">
-      <section class="card players-card" aria-labelledby="players-title">
-        <div class="card-heading">
-          <h2 id="players-title">Çevrimiçi oyuncular</h2>
-          <span class="count-badge" aria-label="Çevrimiçi oyuncu sayısı henüz bilinmiyor"><span id="player-count">—</span><span class="count-label">oyuncu</span></span>
-        </div>
-        <div class="empty-state" id="players-empty">
-          <h3 id="empty-title">Oyuncu listesi henüz kullanılamıyor</h3>
-          <p id="empty-description">Canlı bağlantı bekleniyor.</p>
-        </div>
-        <ul class="player-list" id="player-list" aria-label="Çevrimiçi oyuncular" hidden></ul>
-        <p class="visually-hidden" id="players-status" role="status">Oyuncu listesi henüz kullanılamıyor.</p>
-      </section>
-        <section class="card start-card" aria-labelledby="start-title">
-          <h2 id="start-title">Kontroller</h2>
-          <p class="game-status" id="game-status" role="status">Yarışma başlamadı.</p>
-          <div class="field">
-            <label for="quiz-select">Yarışma</label>
-            <select id="quiz-select" disabled>
-              <option value="">Yarışmalar yükleniyor…</option>
-            </select>
+    <div id="connection" class="connection-note" role="status">
+      <span id="connection-text">Oyun durumu alınıyor…</span>
+      <a href="/admin" id="retry-link" hidden>Yeniden bağlan</a>
+    </div>
+    <main>
+      <section class="host-main" data-view="lobby" hidden>
+        <div class="page-heading"><h1>Yarışma yönetimi</h1></div>
+        <div class="host-grid">
+        <section class="card players-card" aria-labelledby="players-title">
+          <div class="card-heading">
+            <h2 id="players-title">Çevrimiçi oyuncular</h2>
+            <span class="count-badge" aria-label="Çevrimiçi oyuncu sayısı henüz bilinmiyor"><span id="player-count">—</span><span class="count-label">oyuncu</span></span>
           </div>
-          <button class="button button-primary" id="start-button" type="button" disabled aria-describedby="start-help">Yarışmayı başlat</button>
-          <p class="field-hint" id="start-help">Başlatmak için yarışma seçilmeli ve en az bir oyuncu çevrimiçi olmalı.</p>
+          <div class="empty-state" id="players-empty">
+            <h3 id="empty-title">Oyuncu listesi henüz kullanılamıyor</h3>
+            <p id="empty-description">Canlı bağlantı bekleniyor.</p>
+          </div>
+          <ul class="player-list" id="player-list" aria-label="Çevrimiçi oyuncular" hidden></ul>
+          <p class="visually-hidden" id="players-status" role="status">Oyuncu listesi henüz kullanılamıyor.</p>
         </section>
-      </div>
+          <section class="card start-card" aria-labelledby="start-title">
+            <h2 id="start-title">Kontroller</h2>
+            <p class="game-status" id="game-status" role="status">Yarışma başlamadı.</p>
+            <div class="field">
+              <label for="quiz-select">Yarışma</label>
+              <select id="quiz-select" disabled>
+                <option value="">Yarışmalar yükleniyor…</option>
+              </select>
+            </div>
+            <button class="button button-primary" id="start-button" type="button" disabled aria-describedby="start-help">Yarışmayı başlat</button>
+            <p class="field-hint" id="start-help">Başlatmak için yarışma seçilmeli ve en az bir oyuncu çevrimiçi olmalı.</p>
+          </section>
+        </div>
+      </section>
+      <section class="game-view ready-stage" data-view="ready" aria-label="Hazırlık" hidden>
+        <strong id="ready-word" role="status"></strong>
+      </section>
+      <section class="game-view card" data-view="question" aria-labelledby="question-text" hidden>
+        <div class="game-heading"><span>Soru</span><span class="time-badge" role="timer" aria-label="Kalan süre" id="time-left"></span></div>
+        <h1 id="question-text"></h1>
+        <div class="option-grid" id="question-options"></div>
+      </section>
+      <section class="game-view card" data-view="question_result" aria-labelledby="result-text" hidden>
+        <div class="game-heading">Soru sonucu</div>
+        <h1 id="result-text"></h1>
+        <div class="option-grid" id="result-options"></div>
+        <button class="button button-primary phase-action" type="button" data-command="show_leaderboard">Sıralamayı göster</button>
+      </section>
+      <section class="game-view card" data-view="leaderboard" aria-labelledby="ranking-title" hidden>
+        <h1 id="ranking-title">Puan sıralaması</h1>
+        <ol class="standings" id="ranking-list"></ol>
+        <button class="button button-primary phase-action" type="button" data-command="next">Devam et</button>
+      </section>
+      <section class="game-view card" data-view="game_finished" aria-labelledby="final-title" hidden>
+        <h1 id="final-title">Yarışma sonucu</h1>
+        <ol class="podium" id="podium"></ol>
+        <ol class="standings" id="remaining-ranks" start="4"></ol>
+        <button class="button button-primary phase-action" type="button" data-command="reset_game">Ana menüye dön</button>
+      </section>
     </main>
   </div>
 </body>

@@ -1,11 +1,11 @@
-export function bindQuizControls(socket, playerList) {
+export function bindQuizControls(playerList, send, lobbyConnected) {
   const select = document.querySelector("#quiz-select");
   const placeholder = select.options[0];
   const button = document.querySelector("#start-button");
   const status = document.querySelector("#game-status");
 
   function canStart() {
-    return select.selectedIndex > 0 && socket.readyState === WebSocket.OPEN && playerList.players.size > 0;
+    return select.selectedIndex > 0 && lobbyConnected() && playerList.players.size > 0;
   }
 
   function updateStartButton() {
@@ -32,8 +32,9 @@ export function bindQuizControls(socket, playerList) {
   select.addEventListener("change", updateStartButton);
   button.addEventListener("click", () => {
     if (!canStart()) return;
-    socket.send(JSON.stringify({ type: "start_game", quiz_id: Number(select.value) }));
-    status.textContent = "Başlatma isteği gönderildi.";
+    if (send({ type: "start_game", quiz_id: Number(select.value) })) {
+      status.textContent = "Başlatma isteği gönderildi.";
+    }
   });
   loadQuizzes();
   return updateStartButton;

@@ -1,0 +1,231 @@
+const byId = id => document.getElementById(id);
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function optionTile(tag, index, label) {
+  const tile = document.createElement(tag);
+  tile.className = "option-tile";
+  tile.append(element("span", "option-letter", String.fromCharCode(65 + index)),
+    element("span", "option-label", label));
+  return tile;
+}
+
+function sortedEntries(players) {
+  return [...players].sort((a, b) => b.score - a.score ||
+    a.Nickname.localeCompare(b.Nickname, "tr") || a.ID.localeCompare(b.ID, "en"));
+}
+
+function rankRow(player, rank, currentId) {
+  const row = document.createElement("li");
+  row.className = "rank-row";
+  row.dataset.playerId = player.ID;
+  row.classList.toggle("offline", !player.online);
+  row.classList.toggle("own-rank", player.ID === currentId);
+  const name = element("span", "rank-name", player.Nickname);
+  if (!player.online) name.append(element("span", "visually-hidden", " (çevrimdışı)"));
+  row.append(element("span", "rank-number", rank + "."), name,
+    element("strong", "rank-score", player.score + " puan"));
+  return row;
+}
+
+export class GameView {
+  constructor(isAdmin, currentId, send) {
+    this.isAdmin = isAdmin;
+    this.currentId = currentId;
+    this.send = send;
+    this.sections = document.querySelectorAll("[data-view]");
+    this.actions = document.querySelectorAll("[data-command]");
+    this.phase = null;
+    this.connected = false;
+    this.question = null;
+    this.pending = null;
+    this.selected = null;
+    this.commandSent = false;
+
+    for (const button of this.actions) {
+      button.addEventListener("click", () => {
+        if (button.closest("[data-view]").dataset.view !== this.phase || button.disabled) return;
+        if (this.send({ type: button.dataset.command })) {
+          this.commandSent = true;
+          this.updateControls();
+        }
+      });
+    }
+  }
+
+  show(phase) {
+    if (this.phase === phase) return;
+    clearTimeout(this.timer);
+    this.phase = phase;
+    this.commandSent = false;
+    this.question = null;
+    if (phase === "lobby") byId("ranking-list").replaceChildren();
+    for (const section of this.sections) section.hidden = section.dataset.view !== phase;
+    window.scrollTo(0, 0);
+  }
+
+  setConnected(connected) {
+    this.connected = connected;
+    if (!connected) this.commandSent = false;
+    this.updateControls();
+  }
+
+  updateControls() {
+    for (const button of this.actions) button.disabled = !this.connected || this.commandSent;
+    if (!this.isAdmin && this.phase === "question") {
+      const locked = !this.connected || Date.now() >= this.question.deadline ||
+        this.pending !== null || this.selected !== null;
+      for (const [index, button] of Array.from(byId("question-options").children).entries()) {
+        button.disabled = locked;
+        button.setAttribute("aria-pressed", String(index === (this.selected ?? this.pending)));
+      }
+    }
+  }
+
+  ready(deadline) {
+    if (this.phase === "ready" && this.readyDeadline === deadline) return;
+    this.show("ready");
+    this.readyDeadline = deadline;
+    const word = byId("ready-word");
+    clearTimeout(this.timer);
+    const tick = () => {
+      const remaining = deadline - Date.now();
+      const cue = remaining > 1000 ? "ready" : remaining > 0 ? "go" : "wait";
+      word.dataset.cue = cue;
+      word.textContent = { ready: "Ready", go: "Go!", wait: "Soru bekleniyor…" }[cue];
+      if (remaining > 0) this.timer = setTimeout(tick, cue === "ready" ? remaining - 1000 : remaining);
+    };
+    tick();
+  }
+
+  showQuestion(message, freshConnection) {
+    const same = this.phase === "question" && this.question.id === message.id &&
+      this.question.deadline === message.deadline;
+    this.show("question");
+    this.question = message;
+    if (!same || freshConnection) {
+      this.timerFill?.cancel();
+      this.timerFill = byId("time-left").animate(
+        [{ "--timer-angle": "0deg" }, { "--timer-angle": "360deg" }],
+        { duration: Math.max(0, message.deadline - Date.now()), easing: "linear", fill: "forwards" }
+      );
+      this.pending = null;
+      this.selected = null;
+      if (!this.isAdmin) byId("answer-status").textContent = "";
+    }
+    if (Number.isInteger(message.selected_option)) {
+      this.selected = message.selected_option;
+      this.pending = null;
+      if (!this.isAdmin) byId("answer-status").textContent = "Cevabın kabul edildi.";
+    }
+    if (!same) {
+      byId("question-text").textContent = message.text;
+      byId("question-options").replaceChildren(...message.options.map((label, index) => {
+        const tile = optionTile(this.isAdmin ? "div" : "button", index, label);
+        if (!this.isAdmin) {
+          tile.type = "button";
+          tile.addEventListener("click", () => this.answer(index));
+        }
+        return tile;
+      }));
+    }
+    const tick = () => {
+      const remaining = Math.max(0, message.deadline - Date.now());
+      const timer = byId("time-left");
+      timer.textContent = Math.ceil(remaining / 1000) + " sn";
+      timer.classList.toggle("urgent", remaining <= 5000);
+      this.updateControls();
+      if (remaining > 0) this.timer = setTimeout(tick, remaining % 1000 || 1000);
+    };
+    clearTimeout(this.timer);
+    tick();
+  }
+
+  answer(option) {
+    if (this.phase !== "question" || !this.connected || this.selected !== null ||
+        this.pending !== null || Date.now() >= this.question.deadline) return;
+    if (this.send({ type: "answer", question_id: this.question.id, option })) {
+      this.pending = option;
+      byId("answer-status").textContent = "Cevabın gönderildi.";
+      this.updateControls();
+    }
+  }
+
+  acknowledge(message) {
+    if (this.phase !== "question" || this.question.id !== message.question_id || this.pending === null) return;
+    if (message.accepted) this.selected = this.pending;
+    this.pending = null;
+    byId("answer-status").textContent = message.accepted ? "Cevabın kabul edildi." : "Cevabın kabul edilmedi.";
+    this.updateControls();
+  }
+
+  result(message) {
+    const reveal = this.phase !== "question_result" || this.resultId !== message.question_id;
+    this.show("question_result");
+    this.resultId = message.question_id;
+    byId("result-text").textContent = message.text;
+    const options = byId("result-options");
+    const votes = message.distribution.reduce((sum, count) => sum + count, 0);
+    options.classList.toggle("reveal", reveal);
+    options.replaceChildren(...message.options.map((label, index) => {
+      const tile = optionTile("div", index, label);
+      tile.style.setProperty("--share", votes ? message.distribution[index] / votes : 0);
+      const correct = index === message.correct_option;
+      const wrongAnswer = !this.isAdmin && !correct && index === message.selected_option;
+      tile.classList.toggle("correct", correct);
+      tile.classList.toggle("wrong-answer", wrongAnswer);
+      const count = message.distribution[index] + " kişi";
+      let caption = count;
+      if (correct) caption = "Doğru · " + count;
+      if (wrongAnswer) caption = "Cevabın · " + count;
+      tile.append(element("span", "option-count", caption));
+      return tile;
+    }));
+    if (!this.isAdmin) {
+      byId("my-answer").textContent = Number.isInteger(message.selected_option)
+        ? message.options[message.selected_option] : "Cevap verilmedi";
+      byId("points-gained").textContent = "+" + message.gained_score;
+      byId("total-points").textContent = message.total_score;
+    }
+  }
+
+  standings(message) {
+    this.show(message.type);
+    const entries = sortedEntries(message.players);
+    const rows = entries.map((p, i) => rankRow(p, i + 1, this.currentId));
+    if (this.phase === "leaderboard") {
+      const list = byId("ranking-list");
+      const previous = new Map();
+      if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches && list.animate) {
+        for (const row of list.children) {
+          previous.set(row.dataset.playerId, row.getBoundingClientRect().top);
+        }
+      }
+      list.replaceChildren(...rows);
+      if (previous.size) {
+        for (const row of rows) {
+          const oldTop = previous.get(row.dataset.playerId);
+          if (oldTop === undefined) continue;
+          const distance = oldTop - row.getBoundingClientRect().top;
+          if (Math.abs(distance) < 1) continue;
+          row.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }],
+            { duration: 320, easing: "cubic-bezier(.2,.75,.25,1)" });
+        }
+      }
+    } else {
+      byId("podium").replaceChildren(...rows.slice(0, 3));
+      byId("remaining-ranks").replaceChildren(...rows.slice(3));
+      if (!this.isAdmin) {
+        const i = entries.findIndex(p => p.ID === this.currentId);
+        const summary = byId("personal-rank");
+        summary.hidden = i < 0;
+        if (i >= 0) summary.textContent = `Sıralaman: ${i + 1}. · Toplam puanın: ${entries[i].score}`;
+      }
+    }
+  }
+}
