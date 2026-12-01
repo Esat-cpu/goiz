@@ -3,16 +3,30 @@ package main
 import "time"
 
 type Game struct {
+	phase            GamePhase
 	quiz             *Quiz
-	started          bool
-	currQuestion     int
-	questionOpen     bool
+	currQuestNumber  int
 	questionDeadline time.Time
 	readyDeadline    time.Time
 	answers          map[string]Answer // keyed by player id
+}
+
+func (g *Game) currQuestion() *Question {
+	return &g.quiz.Questions[g.currQuestNumber]
 }
 
 type Answer struct {
 	Option     int
 	ReceivedAt time.Time
 }
+
+type GamePhase uint8
+
+const (
+	PhaseLobby GamePhase = iota
+	PhaseReady
+	PhaseQuestion
+	PhaseResults
+	PhaseLeaderboard
+	PhaseFinished
+)

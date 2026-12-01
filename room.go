@@ -32,7 +32,7 @@ func NewRoom(id string) *Room {
 		clients: make(map[string]*Client),
 
 		game: Game{
-			currQuestion: -1,
+			currQuestNumber: -1,
 		},
 	}
 }
@@ -45,7 +45,7 @@ func (r *Room) Join(player *Player) error {
 		return nil
 	}
 
-	if r.game.started {
+	if r.game.phase != PhaseLobby {
 		return ErrGameStarted
 	}
 
@@ -83,7 +83,7 @@ func (r *Room) Connect(playerID string, client *Client) bool {
 	p.Online = true
 	p.connGen++
 
-	if !r.game.started {
+	if r.game.phase == PhaseLobby {
 		r.broadcastLobbyPlayersLocked()
 	}
 
@@ -132,7 +132,7 @@ func (r *Room) Disconnect(playerID string, client *Client) {
 
 		log.Printf("Player disconnected: Nickname: [%s]\n", p.Nickname)
 
-		if r.game.started {
+		if r.game.phase != PhaseLobby {
 			p.Online = false
 		} else {
 			delete(r.players, playerID)
@@ -259,7 +259,7 @@ func (r *Room) StartGame(client *Client, quiz *Quiz) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	if client != r.admin || r.game.started {
+	if client != r.admin || r.game.phase != PhaseLobby {
 		return false
 	}
 	if quiz == nil || len(quiz.Questions) == 0 {
@@ -279,7 +279,6 @@ func (r *Room) StartGame(client *Client, quiz *Quiz) bool {
 	}
 
 	r.game.quiz = quiz
-	r.game.started = true
 
 	r.prepareQuestionLocked()
 
@@ -288,6 +287,7 @@ func (r *Room) StartGame(client *Client, quiz *Quiz) bool {
 
 func (r *Room) prepareQuestionLocked() {
 	now := time.Now()
+	r.game.phase = PhaseReady
 
 	r.game.readyDeadline = now.Add(2 * time.Second)
 	rmsg := ReadyMessage{
@@ -311,10 +311,10 @@ func (r *Room) prepareQuestionLocked() {
 }
 
 func (r *Room) startQuestionLocked() {
-	r.game.currQuestion++
+	r.game.currQuestNumber++
 	r.game.answers = make(map[string]Answer, len(r.players))
 
-	quest := r.game.quiz.Questions[r.game.currQuestion]
+	quest := r.game.currQuestion()
 
 	dead := time.Now().Add(quest.Duration)
 
@@ -334,7 +334,7 @@ func (r *Room) startQuestionLocked() {
 
 	r.game.questionDeadline = dead
 	r.game.readyDeadline = time.Time{}
-	r.game.questionOpen = true
+	r.game.phase = PhaseQuestion
 	r.broadcastLocked(msg)
 
 	time.AfterFunc(time.Until(r.game.questionDeadline), func() {
@@ -345,9 +345,9 @@ func (r *Room) startQuestionLocked() {
 }
 
 func (r *Room) finishQuestionLocked() {
-	r.game.questionOpen = false
+	r.game.phase = PhaseResults
 
-	quest := r.game.quiz.Questions[r.game.currQuestion]
+	quest := r.game.currQuestion()
 	distribution := make([]int, len(quest.Options))
 	messages := make(map[string]PlayerResultMessage, len(r.players))
 
@@ -384,7 +384,6 @@ func (r *Room) finishQuestionLocked() {
 		err := r.admin.SendJSON(results)
 		if err != nil {
 			log.Println(err)
-			return
 		}
 	}
 
@@ -403,11 +402,11 @@ func (r *Room) SubmitAnswer(playerID string, questionID int, option *int) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	if !r.game.questionOpen {
+	if r.game.phase != PhaseQuestion {
 		return false
 	}
 
-	quest := r.game.quiz.Questions[r.game.currQuestion]
+	quest := r.game.currQuestion()
 	now := time.Now()
 
 	if option == nil || *option < 0 || *option >= len(quest.Options) {
@@ -438,4 +437,19 @@ func gainedScore(recieveTime time.Time, deadline time.Time, questionDuration tim
 	remainingTime := deadline.Sub(recieveTime)
 	score := 10 + 10*(remainingTime.Seconds()/questionDuration.Seconds())
 	return int(score)
+}
+
+func (r *Room) leaderboardLocked() []LeaderboardEntry {
+	li := make([]LeaderboardEntry, 0, len(r.players))
+
+	for _, p := range r.players {
+		li = append(li, LeaderboardEntry{
+			ID:       p.ID,
+			Nickname: p.Nickname,
+			Score:    p.Score,
+			Online:   p.Online,
+		})
+	}
+
+	return li
 }

@@ -53,3 +53,14 @@ type PlayerResultMessage struct {
 	GainedScore    int  `json:"gained_score"`
 	TotalScore     int  `json:"total_score"`
 }
+
+type LeaderboardEntry struct {
+	PlayerIdentity
+	Score  int  `json:"score"`
+	Online bool `json:"online"`
+}
+
+type LeaderboardMessage struct {
+	Signal                     // "leaderboard"
+	Players []LeaderboardEntry `json:"players"`
+}
