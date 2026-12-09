@@ -407,7 +407,13 @@ func (r *Room) prepareQuestionLocked() {
 
 func (r *Room) startQuestionLocked() {
 	r.game.currQuestNumber++
+	r.game.questionGen++
 	r.game.answers = make(map[string]Answer, len(r.players))
+
+	if r.game.questionTimer != nil {
+		r.game.questionTimer.Stop()
+		r.game.questionTimer = nil
+	}
 
 	quest := r.game.currQuestion()
 	r.game.questionDeadline = time.Now().Add(quest.Duration)
@@ -423,14 +429,29 @@ func (r *Room) startQuestionLocked() {
 	r.game.phase = PhaseQuestion
 	r.broadcastLocked(msg)
 
-	time.AfterFunc(time.Until(r.game.questionDeadline), func() {
+	gen := r.game.questionGen
+	r.game.questionTimer = time.AfterFunc(time.Until(r.game.questionDeadline), func() {
 		r.mu.Lock()
+		defer r.mu.Unlock()
+
+		if r.game.phase != PhaseQuestion || r.game.questionGen != gen {
+			return
+		}
+
 		r.finishQuestionLocked()
-		r.mu.Unlock()
 	})
 }
 
 func (r *Room) finishQuestionLocked() {
+	if r.game.phase != PhaseQuestion {
+		return
+	}
+
+	if r.game.questionTimer != nil {
+		r.game.questionTimer.Stop()
+		r.game.questionTimer = nil
+	}
+
 	r.game.phase = PhaseResults
 
 	quest := r.game.currQuestion()
@@ -494,6 +515,10 @@ func (r *Room) SubmitAnswer(playerID string, questionID int, option *int) bool {
 	r.game.answers[playerID] = Answer{
 		Option:     *option,
 		ReceivedAt: now,
+	}
+
+	if len(r.game.answers) >= len(r.players) {
+		r.finishQuestionLocked()
 	}
 
 	return true

@@ -6,7 +6,9 @@ type Game struct {
 	phase            GamePhase
 	quiz             *Quiz
 	currQuestNumber  int
+	questionGen      uint64
 	questionDeadline time.Time
+	questionTimer    *time.Timer
 	readyDeadline    time.Time
 	answers          map[string]Answer // keyed by player ID
 	distribution     []int
