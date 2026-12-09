@@ -101,8 +101,17 @@ h3 { font-size: 1.05rem; }
 .player-name { overflow-wrap: anywhere; font-weight: 600; }
 .player-name-self { color: var(--go); font-weight: 750; }
 .host-shell { max-width: 1220px; }
-.host-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 32%); gap: 1.25rem; align-items: start; }
+.host-shell .host-main { margin-bottom: 1.5rem; }
+.host-shell .connection-note { margin-top: 0; margin-bottom: 2rem; }
+.host-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 34%); gap: 1.25rem; align-items: start; }
 .start-card .field { margin-top: 1.25rem; }
+.qr-box { display: flex; flex-direction: column; align-items: center; gap: .75rem; margin-top: 1.15rem; }
+.qr-frame { display: grid; place-items: center; width: min(100%, 236px); aspect-ratio: 1 / 1; padding: 12px; background: #ffffff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, .14); }
+.qr-frame img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.qr-placeholder { color: #526B7C; font-size: .9rem; font-weight: 600; text-align: center; padding: .5rem; }
+.join-url { width: 100%; padding: .55rem .75rem; background: var(--background); border: 1px solid var(--line); border-radius: 6px; color: var(--accent-ink, var(--ready)); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95rem; font-weight: 700; text-align: center; word-break: break-all; user-select: all; }
+.start-card .network-field { width: 100%; margin-top: 0; }
+.start-card .network-field select { min-height: 44px; font-size: .9rem; }
 
 .game-view.card { background: transparent; border: 0; padding: 0; }
 .game-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: clamp(1rem, 3vw, 2rem); border-bottom: 1px solid var(--line); padding-bottom: .7rem; color: var(--accent-ink, var(--ready)); font-size: .9rem; letter-spacing: .06em; font-weight: 750; }

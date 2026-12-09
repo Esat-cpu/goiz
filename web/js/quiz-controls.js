@@ -3,6 +3,11 @@ export function bindQuizControls(playerList, send, lobbyConnected) {
   const placeholder = select.options[0];
   const button = document.querySelector("#start-button");
   const status = document.querySelector("#game-status");
+  const qrImage = document.querySelector("#join-qr");
+  const qrPlaceholder = document.querySelector("#qr-placeholder");
+  const joinUrl = document.querySelector("#join-url");
+  const networkField = document.querySelector("#network-field");
+  const networkSelect = document.querySelector("#network-select");
 
   function canStart() {
     return select.selectedIndex > 0 && lobbyConnected() && playerList.players.size > 0;
@@ -10,6 +15,68 @@ export function bindQuizControls(playerList, send, lobbyConnected) {
 
   function updateStartButton() {
     button.disabled = !canStart();
+  }
+
+  function showAddress(entry) {
+    if (!entry || typeof entry.ip !== "string" || typeof entry.url !== "string") {
+      joinUrl.textContent = "Yerel ağ adresi bulunamadı";
+      qrImage.hidden = true;
+      qrPlaceholder.textContent = "Aktif yerel ağ bağlantısı yok";
+      qrPlaceholder.hidden = false;
+      return;
+    }
+
+    joinUrl.textContent = entry.url;
+    qrPlaceholder.textContent = "QR kodu yükleniyor…";
+    qrPlaceholder.hidden = false;
+    qrImage.hidden = true;
+    qrImage.src = `/admin/qr?ip=${encodeURIComponent(entry.ip)}`;
+  }
+
+  qrImage.addEventListener("load", () => {
+    qrPlaceholder.hidden = true;
+    qrImage.hidden = false;
+  });
+
+  qrImage.addEventListener("error", () => {
+    qrImage.hidden = true;
+    qrPlaceholder.textContent = "QR kodu yüklenemedi";
+    qrPlaceholder.hidden = false;
+  });
+
+  async function loadNetworkInfo() {
+    try {
+      const response = await fetch("/admin/network", { credentials: "same-origin" });
+      if (!response.ok) throw new Error("Network info request failed");
+      const info = await response.json();
+      const candidates = Array.isArray(info?.candidates) ? info.candidates : [];
+
+      if (candidates.length > 1 && !info?.configured) {
+        networkSelect.replaceChildren();
+        for (const candidate of candidates) {
+          const label = `${candidate.interface} (${candidate.ip})`;
+          const option = new Option(label, candidate.ip);
+          if (info.selected && candidate.ip === info.selected.ip) {
+            option.selected = true;
+          }
+          networkSelect.add(option);
+        }
+        networkField.hidden = false;
+        networkSelect.addEventListener("change", () => {
+          const chosen = candidates.find(c => c.ip === networkSelect.value);
+          showAddress(chosen || null);
+        });
+      } else {
+        networkField.hidden = true;
+      }
+
+      showAddress(info?.selected || null);
+    } catch {
+      joinUrl.textContent = "Ağ adresi alınamadı";
+      qrImage.hidden = true;
+      qrPlaceholder.textContent = "QR kodu yüklenemedi";
+      qrPlaceholder.hidden = false;
+    }
   }
 
   async function loadQuizzes() {
@@ -36,6 +103,8 @@ export function bindQuizControls(playerList, send, lobbyConnected) {
       status.textContent = "Başlatma isteği gönderildi.";
     }
   });
+
+  loadNetworkInfo();
   loadQuizzes();
   return updateStartButton;
 }
