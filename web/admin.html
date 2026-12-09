@@ -20,29 +20,35 @@
         </svg>
       </button>
     </header>
-    <div id="connection" class="connection-note" role="status">
-      <span id="connection-text">Oyun durumu alınıyor…</span>
-      <a href="/admin" id="retry-link" hidden>Yeniden bağlan</a>
-    </div>
     <main>
       <section class="host-main" data-view="lobby" hidden>
         <div class="page-heading"><h1>Yarışma yönetimi</h1></div>
         <div class="host-grid">
-        <section class="card players-card" aria-labelledby="players-title">
-          <div class="card-heading">
-            <h2 id="players-title">Çevrimiçi oyuncular</h2>
-            <span class="count-badge" aria-label="Çevrimiçi oyuncu sayısı henüz bilinmiyor"><span id="player-count">—</span><span class="count-label">oyuncu</span></span>
-          </div>
-          <div class="empty-state" id="players-empty">
-            <h3 id="empty-title">Oyuncu listesi henüz kullanılamıyor</h3>
-            <p id="empty-description">Canlı bağlantı bekleniyor.</p>
-          </div>
-          <ul class="player-list" id="player-list" aria-label="Çevrimiçi oyuncular" hidden></ul>
-          <p class="visually-hidden" id="players-status" role="status">Oyuncu listesi henüz kullanılamıyor.</p>
-        </section>
+          <section class="card players-card" aria-labelledby="players-title">
+            <div class="card-heading">
+              <h2 id="players-title">Çevrimiçi oyuncular</h2>
+              <span class="count-badge" aria-label="Çevrimiçi oyuncu sayısı henüz bilinmiyor"><span id="player-count">—</span><span class="count-label">oyuncu</span></span>
+            </div>
+            <div class="empty-state" id="players-empty">
+              <h3 id="empty-title">Oyuncu listesi henüz kullanılamıyor</h3>
+              <p id="empty-description">Canlı bağlantı bekleniyor.</p>
+            </div>
+            <ul class="player-list" id="player-list" aria-label="Çevrimiçi oyuncular" hidden></ul>
+            <p class="visually-hidden" id="players-status" role="status">Oyuncu listesi henüz kullanılamıyor.</p>
+          </section>
           <section class="card start-card" aria-labelledby="start-title">
-            <h2 id="start-title">Kontroller</h2>
-            <p class="game-status" id="game-status" role="status">Yarışma başlamadı.</p>
+            <h2 id="start-title">Yarışmaya katıl</h2>
+            <div class="qr-box">
+              <div class="qr-frame" id="qr-frame">
+                <img id="join-qr" alt="Yarışmaya katılım QR kodu" width="236" height="236" hidden>
+                <span class="qr-placeholder" id="qr-placeholder">QR kodu hazırlanıyor…</span>
+              </div>
+              <p class="join-url" id="join-url" aria-live="polite">Adres alınıyor…</p>
+              <div class="field network-field" id="network-field" hidden>
+                <label class="visually-hidden" for="network-select">Ağ arayüzü</label>
+                <select id="network-select" aria-label="Ağ arayüzü"></select>
+              </div>
+            </div>
             <div class="field">
               <label for="quiz-select">Yarışma</label>
               <select id="quiz-select" disabled>
@@ -50,6 +56,7 @@
               </select>
             </div>
             <button class="button button-primary" id="start-button" type="button" disabled aria-describedby="start-help">Yarışmayı başlat</button>
+            <p class="game-status" id="game-status" role="status">Yarışma başlamadı.</p>
             <p class="field-hint" id="start-help">Başlatmak için yarışma seçilmeli ve en az bir oyuncu çevrimiçi olmalı.</p>
           </section>
         </div>
@@ -80,6 +87,10 @@
         <button class="button button-primary phase-action" type="button" data-command="reset_game">Ana menüye dön</button>
       </section>
     </main>
+    <div id="connection" class="connection-note" role="status">
+      <span id="connection-text">Oyun durumu alınıyor…</span>
+      <a href="/admin" id="retry-link" hidden>Yeniden bağlan</a>
+    </div>
   </div>
 </body>
 </html>
