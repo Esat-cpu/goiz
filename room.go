@@ -524,8 +524,8 @@ func (r *Room) SubmitAnswer(playerID string, questionID int, option *int) bool {
 	return true
 }
 
-func gainedScore(recieveTime time.Time, deadline time.Time, questionDuration time.Duration) int {
-	remainingTime := deadline.Sub(recieveTime)
+func gainedScore(receiveTime time.Time, deadline time.Time, questionDuration time.Duration) int {
+	remainingTime := deadline.Sub(receiveTime)
 	score := 10 + 10*(remainingTime.Seconds()/questionDuration.Seconds())
 	return int(score)
 }
