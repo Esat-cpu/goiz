@@ -131,7 +131,10 @@ func scoreAddress(ip4 net.IP, ifaceName string, virtual bool) int {
 	case strings.Contains(lower, "wi-fi"),
 		strings.Contains(lower, "wifi"),
 		strings.HasPrefix(lower, "wlan"),
-		strings.HasPrefix(lower, "wlp"):
+		strings.HasPrefix(lower, "wlp"),
+		strings.HasPrefix(lower, "wlo"),
+		strings.HasPrefix(lower, "wls"),
+		strings.HasPrefix(lower, "wlx"):
 		score += 25
 	case strings.Contains(lower, "ethernet"),
 		strings.HasPrefix(lower, "eth"),
