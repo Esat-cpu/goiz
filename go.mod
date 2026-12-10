@@ -1,4 +1,4 @@
-module proj
+module github.com/Esat-cpu/ready-go
 
 go 1.27.4
 
