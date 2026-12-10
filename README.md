@@ -19,6 +19,7 @@ connection management, simplicity and ease of deployment.
 
 - Real-time communication over WebSockets
 - Multiplayer lobby and session management
+- Local network IP detection and offline QR code join
 - Timed questions and speed-based scoring
 - Personalised answer feedback and answer distribution
 - Live leaderboards and a final podium
@@ -31,6 +32,7 @@ connection management, simplicity and ease of deployment.
 
 - Go
 - WebSockets (coder/websocket)
+- QR code generation (skip2/go-qrcode)
 - HTML, CSS and vanilla JavaScript
 
 ## Getting Started
@@ -48,19 +50,23 @@ From the project directory, run:
 go run .
 ```
 
-The administrator access code is printed to the terminal
-when the server starts.
+The player join URL (using the detected local IPv4 address)
+and the administrator access code are printed to the terminal
+when the server starts. To override the detected IP address,
+pass the `-ip` flag (for example, `go run . -ip 192.168.1.10`).
 
 ### Accessing the Game
 
-- Player: http://localhost:8080
-- Administrator: http://localhost:8080/admin
+- Player: `http://<local-ip>:8080` (or scan the QR code on the admin screen)
+- Administrator: `http://<local-ip>:8080/admin` (or `http://localhost:8080/admin` on the host machine)
 
 Use the administrator access code to log in to the
 administration interface.
 
-Players on the same local network can join by visiting
-the server's local IP address on port 8080.
+Once logged in, the administrator lobby displays a QR code
+and the local network join URL. Players on the same local
+network can join immediately by scanning the QR code with
+their device or opening the join URL in a browser.
 
 An internet connection is not required once the
 dependencies have been downloaded.
