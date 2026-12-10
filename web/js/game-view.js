@@ -1,7 +1,7 @@
 const byId = id => document.getElementById(id);
 
-// İstemci saati sunucudan farklı olabilir: kalan süreyi sunucunun iki değerinden
-// (deadline - server_time) hesapla ve monoton yerel saate (performance.now) bağla.
+// The client clock may differ from the server's: derive the remaining time from
+// server values only (deadline - server_time) and anchor it to the monotonic clock.
 const now = () => performance.now();
 const localDeadline = (deadline, serverTime) => now() + (deadline - serverTime);
 
