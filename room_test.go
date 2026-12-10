@@ -152,9 +152,13 @@ func TestNetworkAddressValidationAndEndpoints(t *testing.T) {
 	}
 
 	wifiScore := scoreAddress(net.ParseIP("192.168.1.10").To4(), "Wi-Fi", false)
+	linuxWifiScore := scoreAddress(net.ParseIP("192.168.1.11").To4(), "wlo1", false)
 	vboxScore := scoreAddress(net.ParseIP("192.168.56.1").To4(), "VirtualBox Host-Only Network", true)
 	if wifiScore <= vboxScore {
 		t.Errorf("expected Wi-Fi score (%d) > VirtualBox score (%d)", wifiScore, vboxScore)
+	}
+	if linuxWifiScore != wifiScore {
+		t.Errorf("expected Linux wlo1 score (%d) to match Wi-Fi score (%d)", linuxWifiScore, wifiScore)
 	}
 
 	app := &App{
