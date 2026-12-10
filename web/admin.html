@@ -20,6 +20,10 @@
         </svg>
       </button>
     </header>
+    <div id="connection" class="connection-note" role="status">
+      <span id="connection-text">Oyun durumu alınıyor…</span>
+      <a href="/admin" id="retry-link" hidden>Yeniden bağlan</a>
+    </div>
     <main>
       <section class="host-main" data-view="lobby" hidden>
         <div class="page-heading"><h1>Yarışma yönetimi</h1></div>
@@ -87,10 +91,6 @@
         <button class="button button-primary phase-action" type="button" data-command="reset_game">Ana menüye dön</button>
       </section>
     </main>
-    <div id="connection" class="connection-note" role="status">
-      <span id="connection-text">Oyun durumu alınıyor…</span>
-      <a href="/admin" id="retry-link" hidden>Yeniden bağlan</a>
-    </div>
   </div>
 </body>
 </html>
