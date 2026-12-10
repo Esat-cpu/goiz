@@ -51,11 +51,18 @@ export class GameView {
     this.pending = null;
     this.selected = null;
     this.commandSent = false;
+    this.endButton = byId("end-game-button");
+    this.endDialog = byId("end-game-dialog");
+
+    this.endButton?.addEventListener("click", () => {
+      if (this.phase === "leaderboard" && this.connected && !this.commandSent) this.endDialog.showModal();
+    });
 
     for (const button of this.actions) {
       button.addEventListener("click", () => {
         if (button.closest("[data-view]").dataset.view !== this.phase || button.disabled) return;
         if (this.send({ type: button.dataset.command })) {
+          button.closest("dialog")?.close();
           this.commandSent = true;
           this.updateControls();
         }
@@ -66,6 +73,7 @@ export class GameView {
   show(phase) {
     if (this.phase === phase) return;
     clearTimeout(this.timer);
+    this.endDialog?.close();
     this.phase = phase;
     this.commandSent = false;
     this.question = null;
@@ -82,6 +90,7 @@ export class GameView {
 
   updateControls() {
     for (const button of this.actions) button.disabled = !this.connected || this.commandSent;
+    if (this.endButton) this.endButton.disabled = !this.connected || this.commandSent;
     if (!this.isAdmin && this.phase === "question") {
       const locked = !this.connected || now() >= this.question.endsAt ||
         this.pending !== null || this.selected !== null;

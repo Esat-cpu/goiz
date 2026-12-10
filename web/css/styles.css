@@ -169,6 +169,20 @@ button.option-tile:enabled { cursor: pointer; }
 .podium .rank-number { align-self: center; margin-bottom: auto; color: var(--medal); font-size: clamp(2.6rem, 6vw, 4.5rem); line-height: 1; letter-spacing: -.06em; }
 .podium .rank-score { color: var(--medal); font-size: .9em; }
 .phase-action { margin-top: 1.5rem; width: auto; }
+.phase-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.phase-actions .phase-action { margin-top: 0; }
+.phase-actions .button-danger-outline { margin-inline-start: auto; }
+.button-secondary { background: var(--raised); color: var(--text); border-color: var(--line); }
+.button-secondary:hover:not(:disabled) { border-color: var(--muted); }
+.button-danger { background: var(--error); color: var(--background); }
+.button-danger:hover:not(:disabled) { filter: brightness(1.08); }
+.button-danger-outline { background: transparent; color: var(--error); border-color: var(--error); }
+.button-danger-outline:hover:not(:disabled) { background: var(--raised); }
+.confirm-dialog { width: min(100% - 2rem, 28rem); padding: clamp(1.15rem, 3vw, 1.75rem); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-top: 4px solid var(--error); border-radius: var(--radius); }
+.confirm-dialog::backdrop { background: rgb(6 12 18 / .7); }
+.confirm-dialog p { margin-top: .75rem; color: var(--muted); }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; }
+.dialog-actions .button { width: auto; }
 
 @media (min-width: 640px) {
   .player-list, .host-shell .option-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

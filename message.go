@@ -22,6 +22,7 @@ type StartGameMessage struct {
 type ShowLeaderboardMessage Signal // "show_leaderboard"
 type NextMessage Signal            // "next"
 type ResetGameMessage Signal       // "reset_game"
+type EndGameMessage Signal         // "end_game"
 
 // Client -> Server (Player)
 

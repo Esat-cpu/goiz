@@ -619,3 +619,15 @@ func (r *Room) ResetGame(client *Client) bool {
 
 	return true
 }
+
+func (r *Room) EndGame(client *Client) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if client != r.admin || r.game.phase != PhaseLeaderboard {
+		return false
+	}
+
+	r.finishGameLocked()
+	return true
+}

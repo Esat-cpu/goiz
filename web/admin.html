@@ -82,7 +82,18 @@
       <section class="game-view card" data-view="leaderboard" aria-labelledby="ranking-title" hidden>
         <h1 id="ranking-title">Puan sıralaması</h1>
         <ol class="standings" id="ranking-list"></ol>
-        <button class="button button-primary phase-action" type="button" data-command="next">Devam et</button>
+        <div class="phase-actions">
+          <button class="button button-primary phase-action" type="button" data-command="next">Devam et</button>
+          <button class="button button-danger-outline phase-action" type="button" id="end-game-button" aria-haspopup="dialog">Yarışmayı bitir</button>
+        </div>
+        <dialog class="confirm-dialog" id="end-game-dialog" aria-labelledby="end-game-title" aria-describedby="end-game-text">
+          <h2 id="end-game-title">Yarışma bitirilsin mi?</h2>
+          <p id="end-game-text">Kalan sorular sorulmayacak ve tüm oyuncular şu anki sıralamayla sonuç ekranına geçecek. Bu işlem geri alınamaz.</p>
+          <form class="dialog-actions" method="dialog">
+            <button class="button button-secondary" value="cancel" autofocus>Vazgeç</button>
+            <button class="button button-danger" type="button" data-command="end_game">Yarışmayı bitir</button>
+          </form>
+        </dialog>
       </section>
       <section class="game-view card" data-view="game_finished" aria-labelledby="final-title" hidden>
         <h1 id="final-title">Yarışma sonucu</h1>

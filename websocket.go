@@ -263,6 +263,11 @@ func (a *App) handleAdminWebSocket(w http.ResponseWriter, r *http.Request) {
 			if !a.Room.ResetGame(client) {
 				log.Println("Reset request rejected")
 			}
+
+		case "end_game":
+			if !a.Room.EndGame(client) {
+				log.Println("End game request rejected")
+			}
 		}
 	}
 }
