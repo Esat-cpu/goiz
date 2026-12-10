@@ -1,12 +1,15 @@
 package main
 
+import "time"
+
 // Callers must hold the associated Room's mutex while
 // constructing and serializing these messages.
 
 func NewReadyMessage(g *Game) ReadyMessage {
 	return ReadyMessage{
-		Type:     "ready",
-		Deadline: g.readyDeadline.UnixMilli(),
+		Type:       "ready",
+		ServerTime: time.Now().UnixMilli(),
+		Deadline:   g.readyDeadline.UnixMilli(),
 	}
 }
 
@@ -14,11 +17,12 @@ func NewQuestionMessage(g *Game) QuestionMessage {
 	quest := g.currQuestion()
 
 	return QuestionMessage{
-		Type:     "question",
-		ID:       quest.ID,
-		Text:     quest.Text,
-		Options:  quest.Options,
-		Deadline: g.questionDeadline.UnixMilli(),
+		Type:       "question",
+		ID:         quest.ID,
+		Text:       quest.Text,
+		Options:    quest.Options,
+		ServerTime: time.Now().UnixMilli(),
+		Deadline:   g.questionDeadline.UnixMilli(),
 	}
 }
 

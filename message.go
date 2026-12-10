@@ -39,8 +39,9 @@ type LobbyPlayersMessage struct {
 }
 
 type ReadyMessage struct {
-	Signal         // "ready"
-	Deadline int64 `json:"deadline"`
+	Signal           // "ready"
+	ServerTime int64 `json:"server_time"`
+	Deadline   int64 `json:"deadline"`
 }
 
 type QuestionMessage struct {
@@ -48,6 +49,7 @@ type QuestionMessage struct {
 	ID             int      `json:"id"`
 	Text           string   `json:"text"`
 	Options        []string `json:"options"`
+	ServerTime     int64    `json:"server_time"`
 	Deadline       int64    `json:"deadline"`
 	SelectedOption *int     `json:"selected_option,omitempty"`
 }

@@ -36,7 +36,7 @@ function receive(message) {
       players.replace(message.players.map(p => ({ id: p.ID, nickname: p.Nickname, online: true })));
       break;
     case "ready":
-      game.ready(message.deadline);
+      game.ready(message.deadline, message.server_time);
       break;
     case "question":
       game.showQuestion(message, fresh);

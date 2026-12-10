@@ -1,5 +1,10 @@
 const byId = id => document.getElementById(id);
 
+// İstemci saati sunucudan farklı olabilir: kalan süreyi sunucunun iki değerinden
+// (deadline - server_time) hesapla ve monoton yerel saate (performance.now) bağla.
+const now = () => performance.now();
+const localDeadline = (deadline, serverTime) => now() + (deadline - serverTime);
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   node.className = className;
@@ -78,7 +83,7 @@ export class GameView {
   updateControls() {
     for (const button of this.actions) button.disabled = !this.connected || this.commandSent;
     if (!this.isAdmin && this.phase === "question") {
-      const locked = !this.connected || Date.now() >= this.question.deadline ||
+      const locked = !this.connected || now() >= this.question.endsAt ||
         this.pending !== null || this.selected !== null;
       for (const [index, button] of Array.from(byId("question-options").children).entries()) {
         button.disabled = locked;
@@ -87,14 +92,15 @@ export class GameView {
     }
   }
 
-  ready(deadline) {
+  ready(deadline, serverTime) {
     if (this.phase === "ready" && this.readyDeadline === deadline) return;
     this.show("ready");
     this.readyDeadline = deadline;
+    const endsAt = localDeadline(deadline, serverTime);
     const word = byId("ready-word");
     clearTimeout(this.timer);
     const tick = () => {
-      const remaining = deadline - Date.now();
+      const remaining = endsAt - now();
       const cue = remaining > 1000 ? "ready" : remaining > 0 ? "go" : "wait";
       word.dataset.cue = cue;
       word.textContent = { ready: "Ready", go: "Go!", wait: "Soru bekleniyor…" }[cue];
@@ -106,13 +112,15 @@ export class GameView {
   showQuestion(message, freshConnection) {
     const same = this.phase === "question" && this.question.id === message.id &&
       this.question.deadline === message.deadline;
+    message.endsAt = same && !freshConnection ? this.question.endsAt
+      : localDeadline(message.deadline, message.server_time);
     this.show("question");
     this.question = message;
     if (!same || freshConnection) {
       this.timerFill?.cancel();
       this.timerFill = byId("time-left").animate(
         [{ "--timer-angle": "0deg" }, { "--timer-angle": "360deg" }],
-        { duration: Math.max(0, message.deadline - Date.now()), easing: "linear", fill: "forwards" }
+        { duration: Math.max(0, message.endsAt - now()), easing: "linear", fill: "forwards" }
       );
       this.pending = null;
       this.selected = null;
@@ -135,7 +143,7 @@ export class GameView {
       }));
     }
     const tick = () => {
-      const remaining = Math.max(0, message.deadline - Date.now());
+      const remaining = Math.max(0, message.endsAt - now());
       const timer = byId("time-left");
       timer.textContent = Math.ceil(remaining / 1000) + " sn";
       timer.classList.toggle("urgent", remaining <= 5000);
@@ -148,7 +156,7 @@ export class GameView {
 
   answer(option) {
     if (this.phase !== "question" || !this.connected || this.selected !== null ||
-        this.pending !== null || Date.now() >= this.question.deadline) return;
+        this.pending !== null || now() >= this.question.endsAt) return;
     if (this.send({ type: "answer", question_id: this.question.id, option })) {
       this.pending = option;
       byId("answer-status").textContent = "Cevabın gönderildi.";
